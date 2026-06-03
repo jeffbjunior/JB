@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HeartLink - Make Believe Dating</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .card { transition: all 0.4s; }
+    .card:hover { transform: scale(1.05); }
+
+    /* Flashy Hero Animations */
+    .hero {
+      background: linear-gradient(45deg, #ff0066, #8b00ff, #ff00cc);
+      background-size: 400% 400%;
+      animation: gradientShift 8s ease infinite;
+    }
+
+    @keyframes gradientShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .love-text {
+      animation: pulseLove 1.5s infinite;
+      text-shadow: 0 0 30px rgba(255, 255, 255, 0.8);
+    }
+
+    @keyframes pulseLove {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+    }
+
+    .floating-heart {
+      position: absolute;
+      font-size: 2rem;
+      animation: floatHeart 6s linear infinite;
+      opacity: 0.7;
+    }
+
+    @keyframes floatHeart {
+      0% { transform: translateY(100px) rotate(0deg); opacity: 0; }
+      20% { opacity: 1; }
+      100% { transform: translateY(-800px) rotate(360deg); opacity: 0; }
+    }
+  </style>
+</head>
+<body class="bg-gray-900 text-white overflow-x-hidden">
+
+  <!-- Flashy Hero -->
+  <div class="hero min-h-screen flex items-center justify-center relative overflow-hidden">
+    <!-- Floating Hearts -->
+    <div id="hearts-container" class="absolute inset-0 pointer-events-none"></div>
+
+    <div class="text-center px-6 z-10">
+      <h1 class="text-7xl font-bold mb-4 love-text">❤️ HeartLink ❤️</h1>
+      <p class="text-3xl mb-6 love-text">Find Your Forever</p>
+      
+      <div class="flex justify-center gap-6 text-4xl mb-10">
+        <span class="love-text">I ❤️ YOU</span>
+        <span class="love-text">♥️</span>
+        <span class="love-text">I ❤️ YOU</span>
+      </div>
+
+      <button onclick="startSwiping()" 
+              class="bg-white text-pink-600 px-12 py-5 rounded-full text-2xl font-bold hover:bg-pink-100 transition-all hover:scale-110 shadow-2xl">
+        Start Swiping Now ✨
+      </button>
+
+      <p class="mt-8 text-xl opacity-90">Thousands of matches waiting for you</p>
+    </div>
+  </div>
+
+  <!-- Swipe Section -->
+  <div id="swipe-section" class="hidden min-h-screen py-12 px-4 bg-gray-900">
+    <div class="max-w-md mx-auto">
+      <div id="profile-card" class="card bg-gray-800 rounded-3xl overflow-hidden shadow-2xl">
+        <img id="profile-img" src="https://picsum.photos/400/500" class="w-full h-96 object-cover">
+        <div class="p-6">
+          <h2 id="name" class="text-3xl font-bold">Bruna Baraviera, 27</h2>
+          <p id="bio" class="text-gray-400 mt-2">Brazilian model • Love dancing salsa and traveling the world</p>
+        </div>
+      </div>
+
+      <div class="flex justify-center gap-8 mt-10">
+        <button onclick="dislike()" class="w-20 h-20 bg-red-500 rounded-full text-4xl flex items-center justify-center hover:bg-red-600">✕</button>
+        <button onclick="like()" class="w-20 h-20 bg-green-500 rounded-full text-4xl flex items-center justify-center hover:bg-green-600">♥</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Create floating hearts
+    function createFloatingHearts() {
+      const container = document.getElementById('hearts-container');
+      setInterval(() => {
+        const heart = document.createElement('div');
+        heart.className = 'floating-heart';
+        heart.textContent = ['❤️', '💖', '💗', '💘', '💝'][Math.floor(Math.random() * 5)];
+        heart.style.left = Math.random() * 100 + 'vw';
+        heart.style.animationDuration = (Math.random() * 4 + 5) + 's';
+        heart.style.fontSize = (Math.random() * 1.5 + 1.5) + 'rem';
+        container.appendChild(heart);
+
+        setTimeout(() => heart.remove(), 10000);
+      }, 300);
+    }
+
+    let profiles = [
+      { 
+        name: "Bruna Baraviera, 27", 
+        bio: "Brazilian model • Love dancing salsa and traveling the world", 
+        img: "https://picsum.photos/id/1011/400/500" 
+      },
+      { 
+        name: "Josefina Morales, 24", 
+        bio: "Artist from Argentina • Coffee & painting enthusiast. Let's create something beautiful", 
+        img: "https://picsum.photos/id/201/400/500" 
+      },
+      { 
+        name: "Alex Rivera, 28", 
+        bio: "Coffee addict • Loves hiking • Looking for someone to explore with", 
+        img: "https://picsum.photos/id/64/400/500" 
+      },
+      { 
+        name: "Taylor Brooks, 29", 
+        bio: "Travel photographer • 12 countries and counting", 
+        img: "https://picsum.photos/id/251/400/500" 
+      }
+    ];
+
+    let current = 0;
+
+    function showProfile() {
+      if (current >= profiles.length) {
+        document.getElementById("profile-card").innerHTML = `
+          <div class="p-12 text-center">
+            <h3 class="text-2xl mb-4">No more profiles nearby 😢</h3>
+            <button onclick="location.reload()" class="bg-pink-600 px-6 py-3 rounded-full">Refresh & Find More</button>
+          </div>`;
+        return;
+      }
+      const p = profiles[current];
+      document.getElementById("name").textContent = p.name;
+      document.getElementById("bio").textContent = p.bio;
+      document.getElementById("profile-img").src = p.img;
+    }
+
+    function like() {
+      alert("❤️ You liked " + profiles[current].name + "!");
+      current++;
+      showProfile();
+    }
+
+    function dislike() {
+      current++;
+      showProfile();
+    }
+
+    function startSwiping() {
+      document.getElementById("swipe-section").classList.remove("hidden");
+      showProfile();
+    }
+
+    // Start floating hearts when page loads
+    window.onload = createFloatingHearts;
+  </script>
+</body>
+</html>
