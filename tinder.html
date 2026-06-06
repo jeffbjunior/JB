@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tinder</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body { font-family: 'Inter', system-ui, sans-serif; }
+        
+        .tinder-card { 
+            transition: all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+            box-shadow: 0 30px 60px -15px rgb(0 0 0 / 0.6); 
+            position: absolute;
+            width: 100%;
+            height: 100%;
+        }
+        .swipe-left { transform: translateX(-450px) rotate(-40deg) !important; opacity: 0; }
+        .swipe-right { transform: translateX(450px) rotate(40deg) !important; opacity: 0; }
+        
+        .photo-container { position: relative; overflow: hidden; border-radius: 20px; }
+        .profile-photo { background-size: cover; background-position: center; transition: opacity 0.4s; }
+        
+        .card-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(to top, rgba(0,0,0,0.8), transparent);
+            padding: 20px;
+            color: white;
+        }
+
+        .badge {
+            display: inline-block;
+            background: rgba(255,255,255,0.2);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            margin-right: 8px;
+            margin-bottom: 8px;
+        }
+
+        .modal-content {
+            animation: slideUp 0.3s ease-out;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+
+        .liked-marker {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255,255,255,0.9);
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #ff1493;
+            border: 2px solid #ff1493;
+        }
+    </style>
+</head>
+<body class="bg-black text-white min-h-screen">
+    <div class="max-w-md mx-auto bg-black min-h-screen relative">
+        <!-- Header -->
+        <header class="sticky top-0 z-50 bg-black border-b border-zinc-800 p-4 flex items-center justify-between">
+            <div class="flex items-center gap-x-3">
+                <div class="bg-gradient-to-br from-pink-500 to-red-500 w-9 h-9 rounded-2xl flex items-center justify-center text-2xl">🔥</div>
+                <h1 class="text-4xl font-bold tracking-[-2px]">tinder</h1>
+            </div>
+            <div class="flex gap-x-6 text-2xl">
+                <i onclick="showMatches()" class="fa-solid fa-star hover:text-yellow-400 cursor-pointer transition"></i>
+                <i onclick="showProfile()" class="fa-solid fa-user hover:text-pink-500 cursor-pointer transition"></i>
+            </div>
+        </header>
+
+        <!-- Card Stack -->
+        <div class="p-4 pt-6">
+            <div id="card-stack" class="relative h-[560px]"></div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="fixed bottom-8 left-1/2 -translate-x-1/2 flex gap-x-6 z-50">
+            <button onclick="swipeLeft()" class="w-16 h-16 rounded-full bg-zinc-900 border border-red-500/40 text-red-500 flex items-center justify-center text-3xl active:scale-90 transition hover:border-red-500/80 hover:text-red-400">✕</button>
+            <button onclick="superLike()" class="w-14 h-14 rounded-full bg-zinc-900 border border-blue-400/40 text-blue-400 flex items-center justify-center text-2xl active:scale-90 transition hover:border-blue-400/80 hover:text-blue-300">⭐</button>
+            <button onclick="swipeRight()" class="w-16 h-16 rounded-full bg-gradient-to-br from-pink-500 to-red-500 text-white flex items-center justify-center text-3xl active:scale-90 shadow-xl transition hover:shadow-2xl hover:shadow-pink-500/50">❤️</button>
+        </div>
+
+        <!-- Bio Modal -->
+        <div id="bio-modal" class="hidden fixed inset-0 bg-black/95 z-[150] flex items-end">
+            <div class="w-full modal-content">
+                <div class="bg-zinc-900 rounded-t-3xl p-6 max-h-[60vh] overflow-y-auto">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <h2 id="bio-name" class="text-2xl font-bold">Name</h2>
+                            <p id="bio-info" class="text-zinc-400">Age, Distance</p>
+                        </div>
+                        <button onclick="closeBioModal()" class="text-2xl">✕</button>
+                    </div>
+                    <p id="bio-text" class="text-zinc-300 leading-relaxed mb-4">Bio text here</p>
+                    <div class="flex flex-wrap gap-2">
+                        <span id="bio-tags" class="text-zinc-400 text-sm"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Matches Modal -->
+        <div id="matches-modal" class="hidden fixed inset-0 bg-black/95 z-[150] overflow-y-auto">
+            <div class="max-w-md mx-auto">
+                <div class="sticky top-0 bg-black border-b border-zinc-800 p-4 flex justify-between items-center">
+                    <h1 class="text-2xl font-bold">Likes</h1>
+                    <button onclick="closeMatches()" class="text-2xl">✕</button>
+                </div>
+                <div id="matches-container" class="p-4 pb-20">
+                    <!-- Matches will be inserted here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Profile Modal -->
+        <div id="profile-modal" class="hidden fixed inset-0 bg-black/95 z-[150] overflow-y-auto">
+            <div class="max-w-md mx-auto">
+                <div class="sticky top-0 bg-black border-b border-zinc-800 p-4 flex justify-between items-center">
+                    <h1 class="text-2xl font-bold">Profile</h1>
+                    <button onclick="closeProfile()" class="text-2xl">✕</button>
+                </div>
+                <div class="p-4 pb-20">
+                    <div class="bg-zinc-900 rounded-2xl p-6 mb-4">
+                        <h2 class="text-xl font-bold mb-2">Your Profile</h2>
+                        <p class="text-zinc-400 mb-4">👤 Jeff Junior</p>
+                        <p class="text-sm text-zinc-500">Likes: <span id="like-count" class="text-pink-500 font-bold">0</span></p>
+                        <p class="text-sm text-zinc-500">Super Likes: <span id="superlike-count" class="text-blue-400 font-bold">0</span></p>
+                        <p class="text-sm text-zinc-500">Passes: <span id="pass-count" class="text-red-500 font-bold">0</span></p>
+                    </div>
+                    <button onclick="resetData()" class="w-full bg-red-500/20 border border-red-500/40 text-red-400 py-2 rounded-lg text-sm hover:bg-red-500/30 transition">Clear All Data</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let profiles = [
+            {
+                id: 1,
+                name: "Bruna Baraviera",
+                age: 35,
+                distance: "3 miles away",
+                bio: "Loves traveling ✈️ Works for a freight forwarding company. Looking for a good guy to settle down and build a future with ❤️ Dogs, good food, and family time.",
+                images: [
+                    "https://picsum.photos/id/237/600/800",
+                    "https://picsum.photos/id/1005/600/800",
+                    "https://picsum.photos/id/669/600/800",
+                    "https://picsum.photos/id/180/600/800"
+                ],
+                tags: ["Travel", "Family", "Dogs"]
+            },
+            {
+                id: 2,
+                name: "Thais Rohlik",
+                age: 32,
+                distance: "8 miles away",
+                bio: "Single mom looking for true love forever 💕 Passionate about cooking and outdoor activities. Let's build something real!",
+                images: [
+                    "https://picsum.photos/id/1027/600/800",
+                    "https://picsum.photos/id/64/600/800",
+                    "https://picsum.photos/id/1/600/800",
+                    "https://picsum.photos/id/10/600/800"
+                ],
+                tags: ["Single Mom", "Family", "Cooking"]
+            },
+            {
+                id: 3,
+                name: "Carolina Silva",
+                age: 28,
+                distance: "2 miles away",
+                bio: "Adventure seeker 🏕️ Yoga enthusiast, love hiking and trying new restaurants. Looking for someone genuine and kind.",
+                images: [
+                    "https://picsum.photos/id/1015/600/800",
+                    "https://picsum.photos/id/1020/600/800",
+                    "https://picsum.photos/id/1025/600/800"
+                ],
+                tags: ["Adventure", "Yoga", "Travel"]
+            },
+            {
+                id: 4,
+                name: "Mariana Costa",
+                age: 29,
+                distance: "5 miles away",
+                bio: "Artist and dreamer 🎨 Love good conversations, live music, and Sunday brunches. Life is too short for boring people!",
+                images: [
+                    "https://picsum.photos/id/11/600/800",
+                    "https://picsum.photos/id/12/600/800",
+                    "https://picsum.photos/id/13/600/800"
+                ],
+                tags: ["Art", "Music", "Travel"]
+            },
+            {
+                id: 5,
+                name: "Fernanda Lima",
+                age: 31,
+                distance: "4 miles away",
+                bio: "Sports enthusiast ⚽ Fitness trainer with a passion for helping others. Looking for someone who matches my energy!",
+                images: [
+                    "https://picsum.photos/id/20/600/800",
+                    "https://picsum.photos/id/21/600/800",
+                    "https://picsum.photos/id/22/600/800"
+                ],
+                tags: ["Fitness", "Sports", "Health"]
+            },
+            {
+                id: 6,
+                name: "Juliana Ferreira",
+                age: 26,
+                distance: "6 miles away",
+                bio: "Marketing professional 💼 Coffee addict, bookworm, and travel planner. Let's explore the world together!",
+                images: [
+                    "https://picsum.photos/id/30/600/800",
+                    "https://picsum.photos/id/31/600/800",
+                    "https://picsum.photos/id/32/600/800"
+                ],
+                tags: ["Career", "Travel", "Books"]
+            }
+        ];
+
+        let currentProfileIndex = 0;
+        let currentPhotoIndex = 0;
+        let stats = {
+            likes: 0,
+            superLikes: 0,
+            passes: 0
+        };
+        let matches = [];
+
+        // Load stats from localStorage
+        function loadStats() {
+            const saved = localStorage.getItem('tinderStats');
+            if (saved) {
+                stats = JSON.parse(saved);
+                updateStatsDisplay();
+            }
+        }
+
+        function saveStats() {
+            localStorage.setItem('tinderStats', JSON.stringify(stats));
+        }
+
+        function updateStatsDisplay() {
+            document.getElementById('like-count').textContent = stats.likes;
+            document.getElementById('superlike-count').textContent = stats.superLikes;
+            document.getElementById('pass-count').textContent = stats.passes;
+        }
+
+        function createCard() {
+            const stack = document.getElementById('card-stack');
+            stack.innerHTML = '';
+
+            if (currentProfileIndex >= profiles.length) {
+                stack.innerHTML = `
+                    <div class="flex flex-col items-center justify-center h-full text-center">
+                        <div class="text-6xl mb-4">🎉</div>
+                        <h2 class="text-2xl font-bold mb-2">No more profiles!</h2>
+                        <p class="text-zinc-400 mb-6">You've reviewed all available profiles</p>
+                        <button onclick="resetProfiles()" class="bg-pink-500 hover:bg-pink-600 text-white px-6 py-2 rounded-lg font-semibold transition">Start Over</button>
+                    </div>
+                `;
+                return;
+            }
+
+            const profile = profiles[currentProfileIndex];
+            const images = profile.images;
+
+            const card = document.createElement('div');
+            card.className = 'tinder-card rounded-3xl bg-zinc-900 overflow-hidden';
+            card.innerHTML = `
+                <div class="photo-container h-[400px]">
+                    <div class="profile-photo h-full bg-zinc-800" style="background-image: url('${images[currentPhotoIndex]}')"></div>
+                    <div id="liked-marker" class="hidden liked-marker">LIKED</div>
+                </div>
+                <div class="card-overlay">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <h2 class="text-2xl font-bold">${profile.name}</h2>
+                            <p class="text-zinc-300">${profile.age} • ${profile.distance}</p>
+                        </div>
+                        <div class="text-sm bg-zinc-800/80 px-3 py-1 rounded-full">${currentPhotoIndex + 1}/${images.length}</div>
+                    </div>
+                    <p class="text-sm text-zinc-200 line-clamp-2 mb-3">${profile.bio}</p>
+                    <div class="flex gap-2 flex-wrap">
+                        ${profile.tags.map(tag => `<span class="badge">${tag}</span>`).join('')}
+                    </div>
+                </div>
+                <div class="absolute top-4 left-4 flex gap-2">
+                    ${images.length > 1 ? `
+                        ${currentPhotoIndex > 0 ? `<button onclick="prevPhoto()" class="bg-black/60 hover:bg-black/80 w-8 h-8 rounded-full flex items-center justify-center text-white transition"><i class="fas fa-chevron-left text-xs"></i></button>` : ''}
+                        ${currentPhotoIndex < images.length - 1 ? `<button onclick="nextPhoto()" class="bg-black/60 hover:bg-black/80 w-8 h-8 rounded-full flex items-center justify-center text-white transition"><i class="fas fa-chevron-right text-xs"></i></button>` : ''}
+                    ` : ''}
+                </div>
+            `;
+
+            card.onclick = () => showBioModal(profile);
+            stack.appendChild(card);
+        }
+
+        function nextPhoto() {
+            event.stopPropagation();
+            const profile = profiles[currentProfileIndex];
+            if (currentPhotoIndex < profile.images.length - 1) {
+                currentPhotoIndex++;
+                createCard();
+            }
+        }
+
+        function prevPhoto() {
+            event.stopPropagation();
+            if (currentPhotoIndex > 0) {
+                currentPhotoIndex--;
+                createCard();
+            }
+        }
+
+        function showBioModal(profile) {
+            document.getElementById('bio-name').textContent = `${profile.name}, ${profile.age}`;
+            document.getElementById('bio-info').textContent = profile.distance;
+            document.getElementById('bio-text').textContent = profile.bio;
+            document.getElementById('bio-tags').innerHTML = profile.tags.map(tag => `<span class="badge">${tag}</span>`).join('');
+            document.getElementById('bio-modal').classList.remove('hidden');
+        }
+
+        function closeBioModal() {
+            document.getElementById('bio-modal').classList.add('hidden');
+        }
+
+        function swipeLeft() {
+            const card = document.querySelector('.tinder-card');
+            if (card) {
+                card.classList.add('swipe-left');
+                stats.passes++;
+                saveStats();
+                updateStatsDisplay();
+                setTimeout(() => {
+                    currentProfileIndex++;
+                    currentPhotoIndex = 0;
+                    createCard();
+                }, 600);
+            }
+        }
+
+        function swipeRight() {
+            const card = document.querySelector('.tinder-card');
+            if (card) {
+                card.classList.add('swipe-right');
+                const profile = profiles[currentProfileIndex];
+                stats.likes++;
+                matches.push({ ...profile, type: 'like', timestamp: new Date().toLocaleTimeString() });
+                localStorage.setItem('tinderMatches', JSON.stringify(matches));
+                saveStats();
+                updateStatsDisplay();
+                showLikedMarker();
+                setTimeout(() => {
+                    currentProfileIndex++;
+                    currentPhotoIndex = 0;
+                    createCard();
+                }, 600);
+            }
+        }
+
+        function superLike() {
+            const card = document.querySelector('.tinder-card');
+            if (card) {
+                const profile = profiles[currentProfileIndex];
+                stats.superLikes++;
+                matches.push({ ...profile, type: 'superLike', timestamp: new Date().toLocaleTimeString() });
+                localStorage.setItem('tinderMatches', JSON.stringify(matches));
+                saveStats();
+                updateStatsDisplay();
+                // Add animation
+                card.style.animation = 'pulse 0.5s ease-in-out';
+                setTimeout(() => {
+                    card.style.animation = '';
+                    card.classList.add('swipe-right');
+                    setTimeout(() => {
+                        currentProfileIndex++;
+                        currentPhotoIndex = 0;
+                        createCard();
+                    }, 600);
+                }, 500);
+            }
+        }
+
+        function showLikedMarker() {
+            const marker = document.getElementById('liked-marker');
+            if (marker) {
+                marker.classList.remove('hidden');
+            }
+        }
+
+        function showMatches() {
+            const saved = localStorage.getItem('tinderMatches') || '[]';
+            const likes = JSON.parse(saved);
+            const container = document.getElementById('matches-container');
+
+            if (likes.length === 0) {
+                container.innerHTML = '<p class="text-zinc-400 text-center py-8">No likes yet. Start swiping!</p>';
+            } else {
+                container.innerHTML = likes.map((match, idx) => `
+                    <div class="bg-zinc-900 rounded-2xl p-4 mb-4">
+                        <div class="flex gap-3">
+                            <div class="w-20 h-20 rounded-xl flex-shrink-0" style="background-image: url('${match.images[0]}'); background-size: cover; background-position: center;"></div>
+                            <div class="flex-1">
+                                <h3 class="font-bold">${match.name}</h3>
+                                <p class="text-sm text-zinc-400">${match.age} • ${match.distance}</p>
+                                <p class="text-xs text-zinc-500 mt-1">${match.type === 'superLike' ? '⭐ Super Liked' : '❤️ Liked'}</p>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            document.getElementById('matches-modal').classList.remove('hidden');
+        }
+
+        function closeMatches() {
+            document.getElementById('matches-modal').classList.add('hidden');
+        }
+
+        function showProfile() {
+            document.getElementById('profile-modal').classList.remove('hidden');
+        }
+
+        function closeProfile() {
+            document.getElementById('profile-modal').classList.add('hidden');
+        }
+
+        function resetData() {
+            if (confirm('Are you sure? This will clear all your likes and stats.')) {
+                stats = { likes: 0, superLikes: 0, passes: 0 };
+                matches = [];
+                localStorage.removeItem('tinderStats');
+                localStorage.removeItem('tinderMatches');
+                updateStatsDisplay();
+                closeProfile();
+            }
+        }
+
+        function resetProfiles() {
+            currentProfileIndex = 0;
+            currentPhotoIndex = 0;
+            createCard();
+        }
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft') swipeLeft();
+            if (e.key === 'ArrowRight') swipeRight();
+            if (e.key === ' ') { e.preventDefault(); superLike(); }
+        });
+
+        // Close modals on outside click
+        document.addEventListener('click', (e) => {
+            if (e.target.id === 'bio-modal') closeBioModal();
+            if (e.target.id === 'matches-modal') closeMatches();
+            if (e.target.id === 'profile-modal') closeProfile();
+        });
+
+        // Initialize
+        loadStats();
+        createCard();
+    </script>
+</body>
+</html>
